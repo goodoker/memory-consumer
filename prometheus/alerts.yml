@@ -1,0 +1,38 @@
+groups:
+  - name: memory_consumer_alerts
+    rules:
+      - alert: HighMemoryUsage
+        expr: sum(process_resident_memory_bytes{job="memory-consumer"}) > 1.5e9
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High memory usage detected"
+          description: "Memory usage is above 1.5GB (current value: {{ $value }} bytes)"
+
+      - alert: HighErrorRate
+        expr: rate(http_server_requests_seconds_count{job="memory-consumer",status="500"}[5m]) > 0.1
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High error rate detected"
+          description: "Error rate is above 10% for last 5 minutes"
+
+      - alert: ServiceDown
+        expr: up{job="memory-consumer"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Memory consumer service is down"
+          description: "Service has been down for more than 30 seconds"
+
+      - alert: HighRequestLatency
+        expr: histogram_quantile(0.95, rate(http_server_requests_seconds_bucket{job="memory-consumer"}[5m])) > 2
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High request latency detected"
+          description: "95th percentile request latency is above 2 seconds"
